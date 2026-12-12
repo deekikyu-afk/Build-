@@ -7,7 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "32kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/api/health", (req, res) => {
@@ -74,8 +74,12 @@ app.use("/api", (req, res) => {
 });
 
 app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(500).json({ error: "server error" });
+  // Express sets a status for known cases, for example 413 for a big body
+  // and 400 for broken JSON. Keep it. Use 500 only for unknown errors.
+  const status = Number(err.status || err.statusCode) || 500;
+  if (status >= 500) console.error(err);
+  const message = status >= 500 ? "server error" : err.message;
+  res.status(status).json({ error: message });
 });
 
 app.listen(PORT, "0.0.0.0", () => {

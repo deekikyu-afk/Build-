@@ -2,6 +2,8 @@
 
 A small full-stack task list: an Express API with JSON file storage and a plain browser UI.
 
+Read [AGENTS.md](AGENTS.md) before you change code. It holds the rules for this project.
+
 ## Run it
 
 ```bash
