@@ -3,20 +3,57 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Task List</title>
+    <title>Cited Research Agent</title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
     <main>
-      <h1>Task List</h1>
-      <form id="add-form">
-        <label class="sr-only" for="title">New task</label>
-        <input id="title" name="title" placeholder="What needs to be done?" autocomplete="off" required />
-        <button type="submit">Add</button>
+      <header>
+        <h1>Cited Research Agent</h1>
+        <p class="muted">
+          Ask a question. The agent searches, reads and saves notes in a loop with a step cap.
+          Every run is saved, so you can see each step and resume a run after a stop.
+        </p>
+      </header>
+
+      <form id="ask-form">
+        <label for="question">Your question</label>
+        <textarea
+          id="question"
+          name="question"
+          rows="3"
+          minlength="8"
+          maxlength="1000"
+          placeholder="What should the agent find out?"
+          required
+        ></textarea>
+        <button type="submit">Start run</button>
       </form>
+
       <p id="error" role="alert" hidden></p>
-      <ul id="list"></ul>
-      <p id="empty" hidden>No tasks yet.</p>
+
+      <section>
+        <h2>Runs</h2>
+        <p id="empty" class="muted" hidden>No runs yet. Start one above.</p>
+        <ul id="runs"></ul>
+      </section>
+
+      <section id="detail" hidden>
+        <h2 id="detail-title"></h2>
+        <p id="detail-status" class="muted"></p>
+        <button id="resume" type="button" hidden>Resume run</button>
+
+        <h3>Steps</h3>
+        <ol id="steps"></ol>
+
+        <h3>Notes</h3>
+        <ul id="notes"></ul>
+
+        <div id="answer-box" hidden>
+          <h3>Answer</h3>
+          <pre id="answer"></pre>
+        </div>
+      </section>
     </main>
     <script src="/app.js" type="module"></script>
   </body>

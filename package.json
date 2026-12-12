@@ -1,13 +1,14 @@
 {
   "name": "build-app",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Small full-stack task list: Express API and a browser UI",
+  "description": "Bounded research agent: saved runs, step trace and resume",
   "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=20"

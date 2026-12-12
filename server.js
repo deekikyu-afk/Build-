@@ -2,6 +2,7 @@ import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as store from "./src/store.js";
+import * as loop from "./src/agent/loop.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
@@ -11,59 +12,60 @@ app.use(express.json({ limit: "32kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/api/health", (req, res) => {
-  res.json({ ok: true });
+  res.json({ ok: true, model: process.env.OPENROUTER_MODEL || "fixed-policy", maxSteps: loop.MAX_STEPS });
 });
 
-app.get("/api/tasks", async (req, res, next) => {
+app.get("/api/runs", async (req, res, next) => {
   try {
-    res.json(await store.list());
+    res.json(await store.listRuns());
   } catch (err) {
     next(err);
   }
 });
 
-app.post("/api/tasks", async (req, res, next) => {
+app.post("/api/runs", async (req, res, next) => {
   try {
-    const title = String(req.body?.title ?? "").trim();
-    if (!title) {
-      return res.status(400).json({ error: "title is required" });
+    const question = String(req.body?.question ?? "").trim();
+    if (question.length < 8) {
+      return res.status(400).json({ error: "question must be at least 8 characters" });
     }
-    res.status(201).json(await store.create(title));
+    if (question.length > 1000) {
+      return res.status(400).json({ error: "question must be 1000 characters or less" });
+    }
+    const run = await store.createRun(question);
+    loop.startRun(run.id);
+    res.status(201).json(run);
   } catch (err) {
     next(err);
   }
 });
 
-app.patch("/api/tasks/:id", async (req, res, next) => {
+app.get("/api/runs/:id", async (req, res, next) => {
   try {
-    const patch = {};
-    if (req.body?.title !== undefined) {
-      const title = String(req.body.title).trim();
-      if (!title) {
-        return res.status(400).json({ error: "title cannot be empty" });
-      }
-      patch.title = title;
+    const run = await store.getRun(req.params.id);
+    if (!run) {
+      return res.status(404).json({ error: "run not found" });
     }
-    if (req.body?.done !== undefined) {
-      patch.done = Boolean(req.body.done);
-    }
-    const task = await store.update(req.params.id, patch);
-    if (!task) {
-      return res.status(404).json({ error: "task not found" });
-    }
-    res.json(task);
+    res.json(run);
   } catch (err) {
     next(err);
   }
 });
 
-app.delete("/api/tasks/:id", async (req, res, next) => {
+// A run that is still marked running after a server stop needs this call.
+app.post("/api/runs/:id/resume", async (req, res, next) => {
   try {
-    const removed = await store.remove(req.params.id);
-    if (!removed) {
-      return res.status(404).json({ error: "task not found" });
+    const run = await store.getRun(req.params.id);
+    if (!run) {
+      return res.status(404).json({ error: "run not found" });
     }
-    res.status(204).end();
+    if (run.status !== "running") {
+      return res.status(409).json({ error: `run is ${run.status}` });
+    }
+    if (!loop.startRun(run.id)) {
+      return res.status(409).json({ error: "run is already running" });
+    }
+    res.status(202).json({ ok: true });
   } catch (err) {
     next(err);
   }

@@ -5,7 +5,11 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "..", "data");
-const FILE = path.join(DATA_DIR, "tasks.json");
+const RUN_DIR = path.join(DATA_DIR, "runs");
+
+// A run id comes back from the browser, so it must look exactly like a
+// randomUUID before it is used in a file path.
+const ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 // All reads and writes go through one queue, so two requests cannot
 // overwrite the same file at the same time.
@@ -17,60 +21,92 @@ function serialize(job) {
   return run;
 }
 
-async function readAll() {
+function fileFor(id) {
+  return ID_PATTERN.test(String(id)) ? path.join(RUN_DIR, `${id}.json`) : null;
+}
+
+async function readRunFile(file) {
   try {
-    const raw = await fs.readFile(FILE, "utf8");
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    return JSON.parse(await fs.readFile(file, "utf8"));
   } catch (err) {
-    if (err.code === "ENOENT") return [];
+    if (err.code === "ENOENT") return null;
     throw err;
   }
 }
 
-async function writeAll(tasks) {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  const tmp = `${FILE}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(tasks, null, 2) + "\n");
-  await fs.rename(tmp, FILE);
+async function writeRunFile(file, run) {
+  await fs.mkdir(RUN_DIR, { recursive: true });
+  const tmp = `${file}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(run, null, 2) + "\n");
+  await fs.rename(tmp, file);
 }
 
-export function list() {
-  return serialize(readAll);
+function summarize(run) {
+  return {
+    id: run.id,
+    question: run.question,
+    status: run.status,
+    stepCount: run.steps.length,
+    noteCount: run.notes.length,
+    stopReason: run.stopReason,
+    createdAt: run.createdAt,
+    updatedAt: run.updatedAt,
+  };
 }
 
-export function create(title) {
+export function listRuns() {
   return serialize(async () => {
-    const tasks = await readAll();
-    const task = {
+    let names;
+    try {
+      names = await fs.readdir(RUN_DIR);
+    } catch (err) {
+      if (err.code === "ENOENT") return [];
+      throw err;
+    }
+    const runs = [];
+    for (const name of names) {
+      if (!name.endsWith(".json")) continue;
+      const run = await readRunFile(path.join(RUN_DIR, name));
+      if (run) runs.push(run);
+    }
+    runs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return runs.map(summarize);
+  });
+}
+
+export function createRun(question) {
+  return serialize(async () => {
+    const now = new Date().toISOString();
+    const run = {
       id: randomUUID(),
-      title,
-      done: false,
-      createdAt: new Date().toISOString(),
+      question,
+      status: "running",
+      stopReason: null,
+      error: null,
+      steps: [],
+      notes: [],
+      answer: null,
+      createdAt: now,
+      updatedAt: now,
     };
-    tasks.push(task);
-    await writeAll(tasks);
-    return task;
+    await writeRunFile(fileFor(run.id), run);
+    return run;
   });
 }
 
-export function update(id, patch) {
+export function getRun(id) {
   return serialize(async () => {
-    const tasks = await readAll();
-    const task = tasks.find((t) => t.id === id);
-    if (!task) return null;
-    Object.assign(task, patch);
-    await writeAll(tasks);
-    return task;
+    const file = fileFor(id);
+    return file ? readRunFile(file) : null;
   });
 }
 
-export function remove(id) {
+export function saveRun(run) {
   return serialize(async () => {
-    const tasks = await readAll();
-    const next = tasks.filter((t) => t.id !== id);
-    if (next.length === tasks.length) return false;
-    await writeAll(next);
-    return true;
+    const file = fileFor(run.id);
+    if (!file) throw new Error("bad run id");
+    const next = { ...run, updatedAt: new Date().toISOString() };
+    await writeRunFile(file, next);
+    return next;
   });
 }

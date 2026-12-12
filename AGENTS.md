@@ -116,5 +116,18 @@ The final app must be:
 
 ## 9. Open decisions
 
-Product goal, data model and deploy target are not set yet. Record each
-choice here when it is made, with the date, so the plan stays clear.
+Record each choice here when it is made, with the date, so the plan stays clear.
+
+- **2026-12-12 — Product goal:** a cited research agent with an eval lab. It
+  shows tool use, a bounded loop, saved state and a checked result.
+- **2026-12-12 — Architecture (option B):** one agent loop. The model picks one
+  tool per step. Cap: 12 steps. The run is saved after every step and can resume
+  from the file.
+- **2026-12-12 — Data:** JSON files at `data/runs/<id>.json`, written only by
+  `src/store.js`. No database yet.
+- **2026-12-12 — Services:** OpenRouter for the model, Tavily for web search.
+  Keys come from environment variables only.
+- **2026-12-12 — Build order:** phase 1 loop and trace with a fixed policy,
+  phase 2 real model and search, phase 3 report and claim check, phase 4 eval
+  lab and failure log, phase 5 deploy.
+- **Open — Deploy target:** not set yet.
