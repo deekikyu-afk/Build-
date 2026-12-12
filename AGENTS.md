@@ -4,14 +4,44 @@ These rules govern all work in `deekikyu-afk/Build-`. They exist so the app
 reaches expert level. A rule can change, but only if the user and the agent
 agree and the change is written here first.
 
+## 0. Proposal first (most important rule)
+
+No code is written until the user approves a proposal. This applies to every
+new feature and every change to the app.
+
+**The loop for each item of work:**
+
+1. The user states the goal, or the agent states the goal it understood.
+2. The agent writes a proposal in chat. It uses this shape:
+   - **Goal** — one sentence. What the app does after this change.
+   - **Options** — two or three ways to build it. For each: the plus, the
+     minus, and its cost.
+   - **My pick** — one option, and why it beats the others here.
+   - **What changes** — files, endpoints, data shape, screens.
+   - **Risks** — what can break, and what we lose if we change our mind.
+   - **How we check it** — the exact calls or steps that prove it works.
+   - **Size** — small, medium or large.
+3. The agent stops and waits. No file is edited, no package is installed.
+4. The user discusses it, changes it, or approves it.
+5. Only after a clear yes does the agent write code. It builds only what the
+   proposal says. If it finds a need for more, it stops and asks again.
+
+**Small exception:** a fix that only repairs something broken (a typo, a
+failed check, a broken link) may be done at once. The agent then reports what
+it did.
+
+**Record:** each approved choice goes in section 9 with the date and one line
+of reason, so the plan stays clear.
+
 ## 1. Workflow
 
-1. Work on `main`. Commit and push every finished change to `main`.
+1. Follow rule 0 before any code. Work on `main`. Commit and push every
+   finished change to `main`.
 2. Keep commits small: one purpose per commit. Write the message in the
    imperative mood and say **why** in the body.
 3. Never push broken code. A change is pushed only after it runs.
 4. Pull before you start a new task of work.
-5. Ask before: a data format change that loses data, a new paid service,
+5. Ask before (in the proposal): a data format change that loses data, a new paid service,
    a new runtime, or a rewrite of the stack. Do not guess.
 6. Report only what was checked. Say clearly what was not checked.
 
